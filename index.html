@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FNaF 3D Mobile</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: sans-serif; background: #000; }
+        canvas { display: block; }
+
+        /* Tela Inicial */
+        #menu {
+            position: absolute; width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            background: rgba(0,0,0,0.9); z-index: 10;
+        }
+        h1 { color: red; font-size: 5rem; margin-bottom: 20px; text-shadow: 2px 2px #550000; }
+        button {
+            padding: 15px 40px; font-size: 1.5rem; cursor: pointer;
+            background: #222; color: white; border: 2px solid white;
+        }
+
+        /* Controles Mobile */
+        #controls {
+            position: absolute; bottom: 20px; left: 20px;
+            display: none; grid-template-columns: repeat(3, 60px); gap: 10px;
+        }
+        .btn {
+            width: 60px; height: 60px; background: rgba(255,255,255,0.2);
+            border-radius: 10px; display: flex; justify-content: center; align-items: center;
+            color: white; font-weight: bold; user-select: none;
+        }
+        #jumpBtn { position: absolute; bottom: 20px; right: 20px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="menu">
+        <h1>FNaF</h1>
+        <button onclick="startGame()">INICIAR</button>
+    </div>
+
+    <div id="controls">
+        <div></div> <div class="btn" id="up">↑</div> <div></div>
+        <div class="btn" id="left">←</div> <div class="btn" id="down">↓</div> <div class="btn" id="right">→</div>
+    </div>
+    <div class="btn" id="jumpBtn">PULO</div>
+
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        let scene, camera, renderer, player;
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let velocity = new THREE.Vector3();
+        let canJump = true;
+
+        function init() {
+            // Cena e Câmera
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050505);
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            // Renderizador
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // Luz
+            const light = new THREE.HemisphereLight(0xeeeeee, 0x888888, 1);
+            scene.add(light);
+
+            // Chão Infinito (Textura de grade)
+            const grid = new THREE.GridHelper(1000, 100, 0xff0000, 0x222222);
+            scene.add(grid);
+
+            // "Player" (apenas para referência de altura)
+            player = new THREE.Group();
+            player.position.y = 1.6; // Altura dos olhos
+            scene.add(player);
+            camera.position.set(0, 0, 0);
+            player.add(camera);
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Lógica de Movimento
+            const speed = 0.1;
+            if (moveForward) player.translateZ(-speed);
+            if (moveBackward) player.translateZ(speed);
+            if (moveLeft) player.translateX(-speed);
+            if (moveRight) player.translateX(speed);
+
+            // Gravidade simples para o pulo
+            if (player.position.y > 1.6) {
+                velocity.y -= 0.01;
+                canJump = false;
+            } else {
+                velocity.y = 0;
+                player.position.y = 1.6;
+                canJump = true;
+            }
+            player.position.y += velocity.y;
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Funções Globais para o Menu
+        window.startGame = () => {
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('controls').style.display = 'grid';
+            document.getElementById('jumpBtn').style.display = 'flex';
+            init();
+        };
+
+        // Eventos de Toque para Mobile
+        const setupTouch = (id, action, state) => {
+            const el = document.getElementById(id);
+            el.addEventListener('touchstart', (e) => { e.preventDefault(); window[action] = state; });
+            el.addEventListener('touchend', () => window[action] = !state);
+        };
+
+        // Atribuindo controles
+        document.getElementById('up').ontouchstart = () => moveForward = true;
+        document.getElementById('up').ontouchend = () => moveForward = false;
+        document.getElementById('down').ontouchstart = () => moveBackward = true;
+        document.getElementById('down').ontouchend = () => moveBackward = false;
+        document.getElementById('left').ontouchstart = () => moveLeft = true;
+        document.getElementById('left').ontouchend = () => moveLeft = false;
+        document.getElementById('right').ontouchstart = () => moveRight = true;
+        document.getElementById('right').ontouchend = () => moveRight = false;
+        
+        document.getElementById('jumpBtn').ontouchstart = () => {
+            if(canJump) velocity.y = 0.2;
+        };
+    </script>
+</body>
+</html>
